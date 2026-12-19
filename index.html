@@ -1,0 +1,1209 @@
+﻿<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bot-Panel WIKI</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="Botpanel.png">
+
+  <meta property="og:title" content="BotPanel Wiki">
+  <meta property="og:description" content="Das ist das BotPanel Wiki - hier findest du alle nötigen Infos über BotPanel.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="BotPanel">
+  <meta name="theme-color" content="#5865F2">
+
+</head>
+<body>
+  <button class="mobile-toggle" onclick="toggleSidebar()">☰</button>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header" onclick="loadPage('einleitung')">
+      <img class="logo" src="Botpanel.png" alt="BP Logo">
+      <span>Bot-Panel WIKI</span>
+    </div>
+
+    <nav class="nav-container">
+      <ul class="nav-list">
+        <li><a href="#" class="nav-link active" onclick="loadPage('einleitung')">Einleitung</a></li>
+
+        <li class="has-dropdown">
+          <button class="dropdown-btn" onclick="toggleDropdown(this)">Task Editor <span>▾</span></button>
+          <ul class="dropdown-container" style="display:block;">
+            <li><a href="#" class="active" onclick="loadPage('task_triggers')">Trigger</a></li>
+            <li><a href="#" onclick="loadPage('task_actions')">Aktionen</a></li>
+            <li><a href="#" onclick="loadPage('task_logic')">Logik</a></li>
+            <li><a href="#" onclick="loadPage('task_inventory')">Inventar / GUI</a></li>
+            <li><a href="#" onclick="loadPage('task_modules')">Fertige Module</a></li>
+          </ul>
+        </li>
+
+        <li><a href="#" class="nav-link" onclick="loadPage('discord')">Discord Webhook</a></li>
+        <li><a href="#" class="nav-link" onclick="loadPage('slot_index')">Slot Index</a></li>
+        <li><a href="#" class="nav-link" onclick="loadPage('schematica')">Schematica</a></li>
+        <li><a href="#" class="nav-link" onclick="loadPage('settings')">Einstellungen</a></li>
+        <li><a href="#" class="nav-link" onclick="loadPage('logs')">Logs</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main class="main-content">
+    <header class="top-bar">
+      <h1 id="content-title">BotPanel - Einleitung</h1>
+      <div class="top-search">
+        <input id="wikiSearch" type="search" placeholder="Suche Beitrag (z.B. ShiftSlot, trigger_time)">
+        <button class="search-clear" onclick="clearSearch()" type="button">×</button>
+      </div>
+    </header>
+
+    <section class="content-body">
+      <div class="card glow-card" id="content-text"></div>
+    </section>
+  </main>
+
+  <div id="entryModal" class="entry-modal" aria-hidden="true">
+    <div class="entry-modal-backdrop" onclick="closeDetail()"></div>
+    <div class="entry-modal-card" role="dialog" aria-modal="true">
+      <button class="entry-modal-close" type="button" onclick="closeDetail()">×</button>
+      <div id="entryModalBody"></div>
+    </div>
+  </div>
+
+<script>
+const taskBlocks = [
+  { kind: 'trigger', type: 'trigger_chat_contains', label: 'Chat enthält' },
+  { kind: 'trigger', type: 'trigger_chat_starts', label: 'Chat startet mit' },
+  { kind: 'trigger', type: 'trigger_chat_ends', label: 'Chat endet mit' },
+  { kind: 'trigger', type: 'trigger_chat_regex', label: 'Chat Regex' },
+  { kind: 'trigger', type: 'trigger_chat_equals', label: 'Chat gleich' },
+  { kind: 'trigger', type: 'trigger_manual', label: 'Manuell / Extern' },
+  { kind: 'trigger', type: 'trigger_panel_start', label: 'Panel Start' },
+  { kind: 'trigger', type: 'trigger_start', label: 'Bot Start' },
+  { kind: 'trigger', type: 'trigger_join', label: 'Server Join' },
+  { kind: 'trigger', type: 'trigger_kicked', label: 'Vom Server gekickt' },
+  { kind: 'trigger', type: 'trigger_end', label: 'Bot offline' },
+  { kind: 'trigger', type: 'trigger_error', label: 'Bot Fehler' },
+  { kind: 'trigger', type: 'trigger_death', label: 'Bot Tod' },
+  { kind: 'trigger', type: 'trigger_respawn', label: 'Bot Respawn' },
+  { kind: 'trigger', type: 'trigger_player_join', label: 'Spieler joint' },
+  { kind: 'trigger', type: 'trigger_player_left', label: 'Spieler left' },
+  { kind: 'trigger', type: 'trigger_displayname', label: 'Wenn Displayname' },
+  { kind: 'trigger', type: 'trigger_health_below', label: 'Leben <=' },
+  { kind: 'trigger', type: 'trigger_health_above', label: 'Leben >=' },
+  { kind: 'trigger', type: 'trigger_food_below', label: 'Hunger <=' },
+  { kind: 'trigger', type: 'trigger_food_above', label: 'Hunger >=' },
+  { kind: 'trigger', type: 'trigger_xp_above', label: 'XP Level >=' },
+  { kind: 'trigger', type: 'trigger_xp_below', label: 'XP Level <=' },
+  { kind: 'trigger', type: 'trigger_near_pos', label: 'Nahe Position' },
+  { kind: 'trigger', type: 'trigger_inventory_full', label: 'Wenn Inventar voll' },
+  { kind: 'trigger', type: 'trigger_has_item', label: 'Hat Item' },
+  { kind: 'trigger', type: 'trigger_time', label: 'Uhrzeit' },
+  { kind: 'trigger', type: 'trigger_interval', label: 'Intervall (Sek.)' },
+
+  { kind: 'action', type: 'action_chat', label: 'An Chat senden' },
+  { kind: 'action', type: 'action_log', label: 'Log schreiben' },
+  { kind: 'action', type: 'action_delay', label: 'Warte (Sek.)' },
+  { kind: 'action', type: 'action_random_delay', label: 'Warte Zufall (Sek.)' },
+  { kind: 'action', type: 'action_wait_ticks', label: 'Warte (Ticks)' },
+  { kind: 'action', type: 'action_chance', label: 'Chance %' },
+  { kind: 'action', type: 'action_join_server', label: 'Server join (IP)' },
+  { kind: 'action', type: 'action_reconnect', label: 'Reconnect Bot' },
+  { kind: 'action', type: 'action_hotbar_slot', label: 'Hotbar Slot' },
+  { kind: 'action', type: 'action_drop_hand', label: 'Hand droppen' },
+  { kind: 'action', type: 'action_drop_all', label: 'Alle Items droppen' },
+  { kind: 'action', type: 'action_look_at', label: 'Blick auf Position' },
+  { kind: 'action', type: 'action_look_at_player', label: 'Blick auf Spieler' },
+  { kind: 'action', type: 'action_look_nearest_player', label: 'Blick nächster Spieler' },
+  { kind: 'action', type: 'action_look_relative', label: 'Blick relativ' },
+  { kind: 'action', type: 'action_move', label: 'Bewegung' },
+  { kind: 'action', type: 'action_set_control', label: 'Control an/aus' },
+  { kind: 'action', type: 'action_jump_once', label: 'Springen (kurz)' },
+  { kind: 'action', type: 'action_swing_arm', label: 'Arm schwingen' },
+  { kind: 'action', type: 'action_look', label: 'Blickrichtung' },
+  { kind: 'action', type: 'action_stop_move', label: 'Stopp Bewegung' },
+  { kind: 'action', type: 'action_use_item', label: 'Item benutzen' },
+  { kind: 'action', type: 'action_use_item_for', label: 'Item benutzen (Sek.)' },
+  { kind: 'action', type: 'action_whisper', label: 'Whisper/Msg' },
+  { kind: 'action', type: 'action_equip_item_name', label: 'Item ausrüsten' },
+  { kind: 'action', type: 'action_unequip', label: 'Item ablegen' },
+  { kind: 'action', type: 'action_drop_item_name', label: 'Item droppen' },
+  { kind: 'action', type: 'action_stop_bot', label: 'Bot stoppen' },
+  { kind: 'action', type: 'action_break_block', label: 'Block abbauen' },
+  { kind: 'action', type: 'action_place_block', label: 'Block placen' },
+  { kind: 'action', type: 'action_walk_to_position', label: 'Laufe zu Position' },
+  { kind: 'action', type: 'action_interact_block', label: 'Block interagieren' },
+  { kind: 'action', type: 'action_goto_interact_block', label: 'Gehe zu Block & interagiere' },
+  { kind: 'action', type: 'action_interact_switch_button', label: 'Interagiere mit Hebel/Button' },
+  { kind: 'action', type: 'action_switch_cb', label: 'Switche auf CityBuild' },
+  { kind: 'action', type: 'action_orb_fish', label: 'Starte OrbAngeln' },
+  { kind: 'action', type: 'action_interact_entity', label: 'Entity interagieren' },
+  { kind: 'action', type: 'action_attack_entity', label: 'Entity angreifen' },
+  { kind: 'action', type: 'action_kill_mob', label: 'Töte Mob' },
+  { kind: 'action', type: 'action_scharfe_scheeren', label: 'Scharfe Scheeren' },
+
+  { kind: 'logic', type: 'action_if_block', label: 'IF / ELSE' },
+  { kind: 'logic', type: 'action_loop_block', label: 'Repeat' },
+  { kind: 'logic', type: 'action_guard_chat_contains', label: 'Nur wenn Chat enthält' },
+  { kind: 'logic', type: 'action_guard_chat_regex', label: 'Nur wenn Chat Regex' },
+  { kind: 'logic', type: 'action_wait_chat_contains', label: 'Warte bis Chat enthält' },
+  { kind: 'logic', type: 'action_wait_chat_starts', label: 'Warte bis Chat startet' },
+  { kind: 'logic', type: 'action_wait_chat_ends', label: 'Warte bis Chat endet' },
+  { kind: 'logic', type: 'action_wait_chat_regex', label: 'Warte bis Chat Regex' },
+  { kind: 'logic', type: 'action_guard_health', label: 'Nur wenn Leben' },
+  { kind: 'logic', type: 'action_wait_health', label: 'Warte bis Leben' },
+  { kind: 'logic', type: 'action_wait_food', label: 'Warte bis Hunger' },
+  { kind: 'logic', type: 'action_guard_xp', label: 'Nur wenn XP' },
+  { kind: 'logic', type: 'action_wait_xp', label: 'Warte bis XP' },
+  { kind: 'logic', type: 'action_guard_has_item', label: 'Nur wenn Item' },
+  { kind: 'logic', type: 'action_wait_item', label: 'Warte bis Item' },
+  { kind: 'logic', type: 'action_guard_held_item', label: 'Nur wenn HeldItem' },
+  { kind: 'logic', type: 'action_guard_item_slot', label: 'Nur wenn Slot Item' },
+  { kind: 'logic', type: 'action_guard_time_between', label: 'Nur wenn Zeit zwischen' },
+
+  { kind: 'action', type: 'action_open_inventory', label: 'Inventar öffnen' },
+  { kind: 'action', type: 'action_close_window', label: 'GUI schliessen' },
+  { kind: 'action', type: 'action_anvil_rename_range', label: 'Amboss: Umbenennen' },
+  { kind: 'action', type: 'action_start_task', label: 'Starte Task' },
+  { kind: 'action', type: 'action_stop_task', label: 'Stoppe Task' },
+  { kind: 'action', type: 'action_click_slot', label: 'Slot klicken' },
+  { kind: 'action', type: 'action_click_slot_lr', label: 'ClickSlot (L/R)' },
+  { kind: 'action', type: 'action_click_slot_range', label: 'ClickSlot Bereich' },
+  { kind: 'action', type: 'action_shift_item', label: 'ShiftItem' },
+  { kind: 'action', type: 'action_shift_slot_range', label: 'ShiftSlot Bereich' },
+  { kind: 'action', type: 'action_drop_slot', label: 'Slot droppen' },
+  { kind: 'action', type: 'action_drop_slot_range', label: 'DropSlot Bereich' },
+
+  { kind: 'action', type: 'action_spawner_clear', label: 'Spawner leeren' },
+  { kind: 'action', type: 'action_collect_item', label: 'Sammel Item' }
+]
+
+const inventoryActionTypes = new Set([
+  'action_open_inventory','action_close_window','action_anvil_rename_range','action_start_task','action_stop_task',
+  'action_click_slot','action_click_slot_lr','action_click_slot_range','action_shift_item','action_shift_slot_range',
+  'action_drop_slot','action_drop_slot_range'
+])
+const moduleActionTypes = new Set(['action_spawner_clear', 'action_collect_item'])
+
+function groupOf(block) {
+  if (block.kind === 'trigger') return 'triggers'
+  if (block.kind === 'logic') return 'logic'
+  if (moduleActionTypes.has(block.type)) return 'modules'
+  if (inventoryActionTypes.has(block.type)) return 'inventory'
+  return 'actions'
+}
+
+function blockDoc(type, label) {
+  const d = {
+    fields: ['Keine zusätzlichen Felder'],
+    values: ['Keine speziellen Werte'],
+    use: 'Führt die Standardfunktion des Blocks aus.',
+    example: `Beispiel: Nutze \"${label}\" im Ablauf.`
+  }
+
+  if (type.startsWith('trigger_chat_')) {
+    d.fields = ['Text/Pattern']
+    d.use = 'Startet den Task bei passendem Chat-Ereignis.'
+    d.example = 'Beispiel: Chat enthält = "verkauf" -> Aktion: /p h'
+  }
+  if (type === 'trigger_chat_regex') {
+    d.fields = ['Regex Muster']
+    d.use = 'Trigger mit regulärem Ausdruck.'
+    d.example = 'Beispiel: ^\\[Shop\\].*gekauft$'
+  }
+  if (type === 'trigger_manual') {
+    d.use = 'Task startet nur manuell (oder extern per API/Aufruf).'
+    d.example = 'Beispiel: Button Start im Task-Reiter drücken.'
+  }
+  if (type === 'trigger_panel_start') {
+    d.use = 'Task startet 1x beim Panel-Start.'
+    d.example = 'Beispiel: Direkt nach Panel-Start /plotflycheck senden.'
+  }
+  if (type === 'trigger_start' || type === 'trigger_join' || type === 'trigger_kicked' || type === 'trigger_end' || type === 'trigger_error' || type === 'trigger_death' || type === 'trigger_respawn' || type === 'trigger_player_join' || type === 'trigger_player_left') {
+    d.use = 'Task startet beim entsprechenden Event.'
+    d.example = `Beispiel: ${label} -> Log schreiben.`
+  }
+  if (type === 'trigger_health_below' || type === 'trigger_health_above' || type === 'trigger_food_below' || type === 'trigger_food_above' || type === 'trigger_xp_above' || type === 'trigger_xp_below') {
+    d.fields = ['Wert']
+    d.use = 'Startet den Task, wenn der Grenzwert erreicht ist.'
+    d.example = 'Beispiel: Leben <= 8 -> Nutze Item (Essen/Heal).'
+  }
+  if (type === 'trigger_near_pos') {
+    d.fields = ['X', 'Y', 'Z', 'Radius']
+    d.use = 'Startet den Task, wenn der Bot in den Radius um die Position kommt.'
+    d.example = 'Beispiel: Nahe Position 100 64 -20 Radius 3.'
+  }
+  if (type === 'trigger_displayname') {
+    d.fields = ['Displayname', 'Radius']
+    d.use = 'Prüft Entities im Radius auf den angegebenen Displayname (Farben/Groß-Klein im Panel beachten).'
+    d.example = 'Beispiel: "100x hexe", Radius 6.'
+  }
+  if (type === 'trigger_inventory_full') {
+    d.use = 'Startet den Task sobald das Inventar voll ist.'
+    d.example = 'Beispiel: Inventar voll -> /home lager.'
+  }
+  if (type === 'trigger_has_item') {
+    d.fields = ['Item-ID', 'Anzahl (optional)']
+    d.use = 'Startet, wenn das Item im Inventar vorhanden ist.'
+    d.example = 'Beispiel: minecraft:string Anzahl 64.'
+  }
+  if (type === 'trigger_time') {
+    d.fields = ['HH', 'MM']
+    d.use = 'Startet zur definierten Uhrzeit.'
+    d.example = 'Beispiel: 03:00 für tägliche Routine.'
+  }
+  if (type === 'trigger_interval') {
+    d.fields = ['Sekunden']
+    d.use = 'Wiederholt den Task in festem Intervall.'
+    d.example = 'Beispiel: Alle 30 Sekunden /stats prüfen.'
+  }
+
+  if (type === 'action_chat') { d.fields = ['Text']; d.use = 'Sendet Text in den öffentlichen Chat.'; d.example = 'Beispiel: /msg Steve Hi' }
+  if (type === 'action_log') { d.fields = ['Text']; d.use = 'Schreibt eine Meldung in den Panel-Log.'; d.example = 'Beispiel: "Farm gestartet"' }
+  if (type === 'action_delay') { d.fields = ['Sekunden']; d.use = 'Pausiert den Ablauf.'; d.example = 'Beispiel: 0.5 Sek.' }
+  if (type === 'action_random_delay') { d.fields = ['Min', 'Max']; d.use = 'Pausiert zufällig im Bereich.'; d.example = 'Beispiel: 0.2 - 0.5 Sek.' }
+  if (type === 'action_wait_ticks') { d.fields = ['Ticks']; d.use = 'Pausiert tick-genau.'; d.example = 'Beispiel: 20 Ticks = 1 Sek.' }
+  if (type === 'action_chance') { d.fields = ['0-100 %']; d.use = 'Lässt Folgeaktionen nur mit Chance durch.'; d.example = 'Beispiel: 25% Drop-Routine.' }
+  if (type === 'action_join_server') { d.fields = ['Server-IP']; d.use = 'Verbindet den Bot mit einer Serveradresse.'; d.example = 'Beispiel: play.server.net' }
+  if (type === 'action_reconnect') { d.use = 'Trennt/verbinden den Bot neu.'; d.example = 'Beispiel: Nach Fehler automatisch reconnect.' }
+  if (type === 'action_hotbar_slot') { d.fields = ['Slot 0-8']; d.use = 'Wählt einen Hotbar-Slot.'; d.example = 'Beispiel: Slot 2 für Schere.' }
+  if (type === 'action_drop_hand') { d.use = 'Droppt das aktuell gehaltene Item.'; d.example = 'Beispiel: Hand leeren vor Refill.' }
+  if (type === 'action_drop_all') { d.use = 'Droppt das ganze Inventar.'; d.example = 'Beispiel: Cleanup-Task.' }
+  if (type === 'action_look_at') { d.fields = ['X','Y','Z']; d.use = 'Schaut auf eine Position.'; d.example = 'Beispiel: Blick auf Kiste.' }
+  if (type === 'action_look_at_player') { d.fields = ['Spielername']; d.use = 'Schaut einen Spieler an.'; d.example = 'Beispiel: Name = Steve.' }
+  if (type === 'action_look_nearest_player') { d.use = 'Schaut den nächsten Spieler an.'; d.example = 'Beispiel: Begrüßungs-Task.' }
+  if (type === 'action_look_relative') { d.fields = ['Yaw +', 'Pitch +']; d.use = 'Dreht Blick relativ zur aktuellen Richtung.'; d.example = 'Beispiel: Yaw +90.' }
+  if (type === 'action_move') { d.fields = ['Richtung', 'Sekunden']; d.use = 'Bewegt den Bot für eine feste Zeit.'; d.example = 'Beispiel: forward, 1.2' }
+  if (type === 'action_set_control') { d.fields = ['Control', 'on/off']; d.use = 'Setzt einen Control-State an/aus.'; d.example = 'Beispiel: sneak on.' }
+  if (type === 'action_jump_once') { d.use = 'Kurzer Sprungimpuls.'; d.example = 'Beispiel: Über 1-Block-Kante springen.' }
+  if (type === 'action_swing_arm') { d.use = 'Schwingt den Arm einmal.'; d.example = 'Beispiel: visuelles Signal.' }
+  if (type === 'action_look') { d.fields = ['Yaw', 'Pitch']; d.use = 'Setzt absolute Blickrichtung.'; d.example = 'Beispiel: 180 / 0.' }
+  if (type === 'action_stop_move') { d.use = 'Stoppt jede aktive Bewegung.'; d.example = 'Beispiel: Sicherheitsblock vor GUI-Klick.' }
+  if (type === 'action_use_item') { d.use = 'Benutzt das Item in der Hand.'; d.example = 'Beispiel: Essen, Trank, Angel.' }
+  if (type === 'action_use_item_for') { d.fields = ['Sekunden']; d.use = 'Hält Benutzung für Dauer aktiv.'; d.example = 'Beispiel: 3 Sek. Bogen spannen.' }
+  if (type === 'action_whisper') { d.fields = ['Spieler', 'Text']; d.use = 'Sendet private Nachricht.'; d.example = 'Beispiel: Steve, "fertig".' }
+  if (type === 'action_equip_item_name') { d.fields = ['Item-ID', 'Slot(hand/head/...)']; d.use = 'Rüstet ein Item in den Zielslot.'; d.example = 'Beispiel: minecraft:diamond_sword -> hand.' }
+  if (type === 'action_unequip') { d.fields = ['Slot']; d.use = 'Legt Item aus Zielslot ab.'; d.example = 'Beispiel: head unequip.' }
+  if (type === 'action_drop_item_name') { d.fields = ['Item-ID', 'Anzahl']; d.use = 'Droppt gezielt Item nach Name.'; d.example = 'Beispiel: minecraft:cobblestone 64.' }
+  if (type === 'action_stop_bot') { d.use = 'Stoppt den Bot-Prozess/Account.'; d.example = 'Beispiel: Not-Aus bei Trigger Fehler.' }
+
+  if (type === 'action_break_block') { d.fields = ['X','Y','Z']; d.use = 'Baut den Block an Position ab.'; d.example = 'Beispiel: 120 65 -30.' }
+  if (type === 'action_place_block') { d.fields = ['X','Y','Z','Face']; d.use = 'Platziert gehaltenen Block am Ziel.'; d.example = 'Beispiel: Face up.' }
+  if (type === 'action_walk_to_position') { d.fields = ['X','Y','Z']; d.use = 'Läuft mit Pathfinder zur Position.'; d.example = 'Beispiel: /home-Spot Koordinaten.' }
+  if (type === 'action_interact_block') { d.fields = ['X','Y','Z']; d.use = 'Interagiert per Rechtsklick.'; d.example = 'Beispiel: Kiste öffnen.' }
+  if (type === 'action_goto_interact_block') { d.fields = ['X','Y','Z','Reichweite']; d.use = 'Läuft hin und interagiert dort.'; d.example = 'Beispiel: Hebel in Reichweite 3.' }
+  if (type === 'action_interact_switch_button') { d.fields = ['X','Y','Z','Typ']; d.use = 'Interagiert gezielt mit Hebel oder Button.'; d.example = 'Beispiel: 10 64 10, Hebel.' }
+  if (type === 'action_switch_cb') { d.fields = ['CityBuild']; d.use = 'Sendet CB-Wechsel.'; d.example = 'Beispiel: CB2.' }
+  if (type === 'action_orb_fish') { d.use = 'Startet OrbAngeln-Automation.'; d.example = 'Beispiel: Trigger Join -> OrbAngeln Start.' }
+  if (type === 'action_interact_entity') { d.fields = ['Entity Name']; d.use = 'Interagiert mit Entity nach Name.'; d.example = 'Beispiel: villager.' }
+  if (type === 'action_attack_entity') { d.fields = ['Entity Name']; d.use = 'Greift Entity nach Name an.'; d.example = 'Beispiel: zombie.' }
+  if (type === 'action_kill_mob') { d.fields = ['Mob Name','Intervall (ms)']; d.use = 'Dauerhaftes Killscript bis Task gestoppt wird.'; d.example = 'Beispiel: witch, 100ms.' }
+  if (type === 'action_scharfe_scheeren') { d.fields = ['Radius (1-4)']; d.use = 'Schert Schafe im Radius mit Schere, solange die Task aktiv ist.'; d.example = 'Beispiel: Radius 3.' }
+
+  if (type === 'action_if_block') {
+    d.fields = ['Count', 'condA', 'condB', 'condR', 'condSlot', 'condValue', 'IF-Zone', 'ELSE-Zone']
+    d.use = 'Bedingter Kontrollblock mit IF- und ELSE-Branch.'
+    d.example = 'Beispiel: IF Slot 11 = minecraft:paper -> /sell, ELSE -> /home lager.'
+  }
+  if (type === 'action_loop_block') {
+    d.fields = ['Count', 'Interval ms', 'Loop-Zone']
+    d.use = 'Wiederholt die enthaltenen Aktionen im Intervall.'
+    d.example = 'Beispiel: 5 Aktionen im Loop alle 100ms.'
+  }
+  if (type.startsWith('action_guard_')) {
+    d.use = 'Guard: Führt den Ablauf nur weiter aus, wenn Bedingung erfüllt ist.'
+    d.example = `Beispiel: ${label} -> danach Chat senden.`
+  }
+  if (type.startsWith('action_wait_')) {
+    d.use = 'Wait: Hält den Ablauf an, bis Bedingung erfüllt ist (oder Timeout erreicht).' 
+    d.example = `Beispiel: ${label} (Timeout 30s).`
+  }
+
+  if (type === 'action_open_inventory') { d.use = 'Öffnet Inventar/Window.'; d.example = 'Beispiel: vor ClickSlot.' }
+  if (type === 'action_close_window') { d.use = 'Schließt das offene GUI.'; d.example = 'Beispiel: nach Refill.' }
+  if (type === 'action_anvil_rename_range') {
+    d.fields = ['X','Y','Z','Name','Slot Von','Slot Bis','Delay ms']
+    d.use = 'Öffnet Amboss und benennt Items im Slot-Bereich um.'
+    d.example = 'Beispiel: Name "Shop" Slots 0-53 ms 80.'
+  }
+  if (type === 'action_start_task' || type === 'action_stop_task') {
+    d.fields = ['Task aus Dropdown']
+    d.use = 'Steuert andere Tasks direkt aus einem Task heraus.'
+    d.example = 'Beispiel: Startet Backup-Task bei vollem Inventar.'
+  }
+  if (type === 'action_click_slot') { d.fields = ['Slot','Button','Mode']; d.use = 'Niedrig-level Window-Click.'; d.example = 'Beispiel: Slot 11 Button 0 Mode 0.' }
+  if (type === 'action_click_slot') d.values = ['Button: 0 links, 1 rechts', 'Mode: 0 normal, 1 shift, 4 drop']
+  if (type === 'action_click_slot_lr') { d.fields = ['Slot','L/R']; d.values = ['L = Linksklick', 'R = Rechtsklick']; d.use = 'Schneller L/R-Klick auf Slot.'; d.example = 'Beispiel: Slot 13, R.' }
+  if (type === 'action_click_slot_range') { d.fields = ['Start','Ende','ms']; d.values = ['Start/Ende = Slot-ID', 'ms = Delay pro Klick']; d.use = 'Klickt Slotbereich nacheinander.'; d.example = 'Beispiel: 0-26 mit 30ms.' }
+  if (type === 'action_shift_item') { d.fields = ['Slot']; d.use = 'Shift-klick auf einzelnen Slot.'; d.example = 'Beispiel: Slot 11.' }
+  if (type === 'action_shift_slot_range') { d.fields = ['Start','Ende','ms']; d.values = ['Start/Ende = Slot-ID', 'ms = Delay pro Shift-Klick']; d.use = 'Shift-klick über Bereich.'; d.example = 'Beispiel: 0-53 mit 20ms.' }
+  if (type === 'action_drop_slot') { d.fields = ['Slot','Anzahl']; d.values = ['Slot-ID', 'Anzahl Drops']; d.use = 'Droppt aus einem Slot.'; d.example = 'Beispiel: Slot 5, Anzahl 1.' }
+  if (type === 'action_drop_slot_range') { d.fields = ['Start','Ende','Stack 1/0','ms']; d.values = ['Stack=1 ganze Stacks', 'Stack=0 einzelne Items', 'ms = Delay']; d.use = 'Droppt Bereich mit Timing.'; d.example = 'Beispiel: 9-44 Stack=1 ms=20.' }
+
+  if (type === 'action_spawner_clear') {
+    d.fields = ['Plot Command','Lager Command','Datei','ms','Homes on/off']
+    d.use = 'Startet den fertigen Spawner-Clear Ablauf.'
+    d.example = 'Beispiel: /p h spawner + /home lager + config.json.'
+  }
+  if (type === 'action_collect_item') {
+    d.fields = ['Sammel Liste','Lager Command']
+    d.use = 'Sammelt definierte Items und lagert sie ein.'
+    d.example = 'Beispiel: Liste = string, cactus; Lager=/p h lager.'
+  }
+
+  if (type === 'action_guard_health' || type === 'action_wait_health' || type === 'action_wait_food' || type === 'action_guard_xp' || type === 'action_wait_xp') {
+    d.fields = ['Vergleich >=/<=', 'Wert', 'Timeout (bei wait)']
+  }
+  if (type === 'action_guard_has_item' || type === 'action_wait_item') {
+    d.fields = ['Item-ID', 'Anzahl', 'Timeout (bei wait)']
+  }
+  if (type === 'action_guard_held_item') { d.fields = ['Item-ID'] }
+  if (type === 'action_guard_item_slot') { d.fields = ['Slot', 'Item-ID'] }
+  if (type === 'action_guard_time_between') { d.fields = ['Start HH:MM', 'Ende HH:MM'] }
+  if (type === 'action_wait_chat_contains' || type === 'action_wait_chat_starts' || type === 'action_wait_chat_ends' || type === 'action_wait_chat_regex') {
+    d.fields = ['Text/Regex', 'Timeout Sek.']
+  }
+  if (type === 'action_guard_chat_contains' || type === 'action_guard_chat_regex') {
+    d.fields = ['Text/Regex']
+  }
+
+  return d
+}
+
+function escapeHtml(s) {
+  return String(s)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+}
+
+const entries = taskBlocks.map(block => ({ ...block, doc: blockDoc(block.type, block.label) }))
+const byType = new Map(entries.map(e => [e.type, e]))
+
+const counts = {
+  total: entries.length,
+  triggers: entries.filter(e => groupOf(e) === 'triggers').length,
+  actions: entries.filter(e => groupOf(e) === 'actions').length,
+  logic: entries.filter(e => groupOf(e) === 'logic').length,
+  inventory: entries.filter(e => groupOf(e) === 'inventory').length,
+  modules: entries.filter(e => groupOf(e) === 'modules').length
+}
+
+let currentPage = 'einleitung'
+let currentDetailType = null
+
+function previewForBlock(entry) {
+  const type = entry.type
+  const label = entry.label
+  const I = (val, w = '84px') => `<input class="pv-input" style="width:${w}" value="${escapeHtml(val)}">`
+  const S = (values, w = '90px') => `<select class="pv-select" style="width:${w}">${values.map(v => `<option>${escapeHtml(v)}</option>`).join('')}</select>`
+  const controls = `<div class="pv-controls"><button class="btn small">↑</button><button class="btn small">↓</button><button class="btn small danger">x</button></div>`
+  const wrap = (inner, extra = "") => `<div class="block ${entry.kind} preview-block ${extra}">${inner}${controls}</div>`
+
+  if (type === 'action_shift_slot_range') return wrap(`ShiftSlot von ${I('0','70px')} bis ${I('53','70px')} ${I('20','58px')}`)
+  if (type === 'action_click_slot') return wrap(`Slot klicken ${I('11','66px')} ${I('0','66px')} ${I('0','66px')}`)
+  if (type === 'action_click_slot_lr') return wrap(`ClickSlot ${I('11','66px')} ${S(['L','R'], '58px')}`)
+  if (type === 'action_click_slot_range') return wrap(`ClickSlot von ${I('0','70px')} bis ${I('26','70px')} ${I('30','58px')}`)
+  if (type === 'action_shift_item') return wrap(`ShiftItem ${I('11','70px')}`)
+  if (type === 'action_drop_slot') return wrap(`Slot droppen ${I('11','70px')} ${I('1','58px')}`)
+  if (type === 'action_drop_slot_range') return wrap(`DropSlot von ${I('9','70px')} bis ${I('44','70px')} ${I('1','58px')} ${I('20','58px')}`)
+
+  if (type === 'trigger_time') return wrap(`Trigger: Uhrzeit ${I('03', '46px')} : ${I('00', '46px')}`)
+  if (type === 'trigger_interval') return wrap(`Trigger: Intervall ${I('30', '80px')}`)
+  if (type === 'trigger_has_item') return wrap(`Trigger: Hat Item ${I('minecraft:dirt','148px')} (Anzahl ${I('64','50px')})`)
+  if (type === 'trigger_chat_contains') return wrap(`Trigger: Chat enthält ${I('verkauf', '140px')}`)
+  if (type === 'trigger_chat_starts') return wrap(`Trigger: Chat startet mit ${I('[Shop]', '140px')}`)
+  if (type === 'trigger_chat_ends') return wrap(`Trigger: Chat endet mit ${I('gekauft', '140px')}`)
+  if (type === 'trigger_chat_regex') return wrap(`Trigger: Chat Regex ${I('^\\\\[Shop\\\\].*$', '160px')}`)
+  if (type === 'trigger_chat_equals') return wrap(`Trigger: Chat gleich ${I('/pay done', '140px')}`)
+  if (type === 'trigger_near_pos') return wrap(`Trigger: Nahe ${I('100','58px')} ${I('64','58px')} ${I('-20','58px')} (Radius ${I('3','46px')})`)
+  if (type === 'trigger_health_below') return wrap(`Trigger: Leben <= ${I('8','56px')}`)
+  if (type === 'trigger_health_above') return wrap(`Trigger: Leben >= ${I('18','56px')}`)
+  if (type === 'trigger_food_below') return wrap(`Trigger: Hunger <= ${I('8','56px')}`)
+  if (type === 'trigger_food_above') return wrap(`Trigger: Hunger >= ${I('16','56px')}`)
+  if (type === 'trigger_xp_above') return wrap(`Trigger: XP Level >= ${I('30','56px')}`)
+  if (type === 'trigger_xp_below') return wrap(`Trigger: XP Level <= ${I('10','56px')}`)
+
+  if (type === 'action_chat') return wrap(`Aktion: An Chat senden ${I('/msg Steve Hi', '170px')}`)
+  if (type === 'action_log') return wrap(`Aktion: Log ${I('Farm gestartet', '160px')}`)
+  if (type === 'action_delay') return wrap(`Aktion: Warte ${I('0.5', '64px')}`)
+  if (type === 'action_random_delay') return wrap(`Aktion: Warte Zufall ${I('0.2','64px')} - ${I('0.5','64px')}`)
+  if (type === 'action_wait_ticks') return wrap(`Aktion: Warte ${I('20','64px')}`)
+  if (type === 'action_chance') return wrap(`Aktion: Chance ${I('25','64px')} %`)
+  if (type === 'action_join_server') return wrap(`Aktion: Server join ${I('play.server.net','170px')}`)
+  if (type === 'action_hotbar_slot') return wrap(`Aktion: Hotbar Slot ${I('2','58px')}`)
+  if (type === 'action_look_at') return wrap(`Aktion: Blick auf ${I('100','58px')} ${I('64','58px')} ${I('-20','58px')}`)
+  if (type === 'action_look_at_player') return wrap(`Aktion: Blick auf Spieler ${I('Steve','110px')}`)
+  if (type === 'action_look_relative') return wrap(`Aktion: Blick relativ ${I('90','58px')} ${I('0','58px')}`)
+  if (type === 'action_move') return wrap(`Aktion: Bewegung ${S(['forward','back','left','right','jump','sprint','sneak'],'114px')} ${I('1.2','68px')}`)
+  if (type === 'action_set_control') return wrap(`Aktion: Control ${S(['forward','back','left','right','jump','sprint','sneak'],'114px')} ${S(['on','off'],'60px')}`)
+  if (type === 'action_look') return wrap(`Aktion: Blick ${I('180','64px')} ${I('0','64px')}`)
+  if (type === 'action_use_item_for') return wrap(`Aktion: Item benutzen ${I('3','64px')}`)
+  if (type === 'action_whisper') return wrap(`Aktion: Whisper ${I('Steve','100px')} ${I('fertig','110px')}`)
+  if (type === 'action_equip_item_name') return wrap(`Aktion: Item ausrüsten ${I('minecraft:diamond_sword','178px')} ${S(['hand','head','torso','legs','feet'], '94px')}`)
+  if (type === 'action_unequip') return wrap(`Aktion: Item ablegen ${S(['hand','head','torso','legs','feet'], '94px')}`)
+  if (type === 'action_drop_item_name') return wrap(`Aktion: Item droppen ${I('minecraft:cobblestone','160px')} ${I('64','58px')}`)
+  if (type === 'action_break_block') return wrap(`Aktion: Block abbauen ${I('120','58px')} ${I('65','58px')} ${I('-30','58px')}`)
+  if (type === 'action_place_block') return wrap(`Aktion: Block platzieren (Ziel) ${I('120','56px')} ${I('65','56px')} ${I('-30','56px')} ${S(['up','down','north','south','west','east'],'82px')}`)
+  if (type === 'action_walk_to_position') return wrap(`Aktion: Laufe zu Position ${I('120','58px')} ${I('65','58px')} ${I('-30','58px')}`)
+  if (type === 'action_interact_block') return wrap(`Aktion: Block interagieren ${I('120','58px')} ${I('65','58px')} ${I('-30','58px')}`)
+  if (type === 'action_goto_interact_block') return wrap(`Aktion: Gehe zu Block ${I('120','56px')} ${I('65','56px')} ${I('-30','56px')} Reichweite ${I('3','50px')}`)
+  if (type === 'action_interact_switch_button') return wrap(`Aktion: Interagiere mit ${I('120','56px')} ${I('65','56px')} ${I('-30','56px')} ${S(['Hebel','Button'],'82px')}`)
+  if (type === 'action_switch_cb') return wrap(`Aktion: Switch ${S(['CB1','CB2','CB3','CBEvent','CBEvil','Lava','Wasser','Nature','Extreme'],'124px')}`)
+  if (type === 'action_interact_entity') return wrap(`Aktion: Entity interagieren ${I('villager','120px')}`)
+  if (type === 'action_attack_entity') return wrap(`Aktion: Entity angreifen ${I('zombie','120px')}`)
+  if (type === 'action_kill_mob') return wrap(`Aktion: Töte Mob ${I('witch','96px')} Intervall(ms) ${I('100','58px')}`)
+  if (type === 'action_scharfe_scheeren') return wrap(`Aktion: Scharfe Scheeren Radius ${I('3','58px')}`)
+
+  if (type === 'action_if_block') {
+    return wrap(`
+      <div class="if-block">
+        <div class="if-head">
+          IF ${I('1','54px')}
+          ${S(['Slot ID','Item','Container Title','Container Size'],'130px')}
+          ${S(['=','enthält','>','<'],'84px')}
+          ${S(['Wert','Slot ID','Item','Container Title','Container Size'],'138px')}
+          ${I('11','58px')}
+          ${I('minecraft:paper','120px')}
+        </div>
+        <div class="if-body note">IF-Slots: Dragge Aktionen direkt hier hinein (N = Anzahl).</div>
+        <div class="else-head">ELSE</div>
+        <div class="else-body note">Aktionen nach diesem Block gehören zum ELSE-Zweig.</div>
+      </div>
+    `, "logic")
+  }
+
+  if (type === 'action_loop_block') {
+    return wrap(`
+      <div class="loop-block">
+        <div class="loop-head">
+          Repeat ${I('3','56px')} ${I('100','64px')} <span class="muted small">ms</span>
+        </div>
+        <div class="loop-body note">Repeat-Slots: Dragge Aktionen direkt hier hinein (N = Anzahl).</div>
+      </div>
+    `, "logic")
+  }
+
+  if (type === 'action_guard_chat_contains') return wrap(`Logik: Nur wenn Chat enthält ${I('Hallo','120px')}`)
+  if (type === 'action_guard_chat_regex') return wrap(`Logik: Nur wenn Chat Regex ${I('.*','110px')}`)
+  if (type === 'action_wait_chat_contains') return wrap(`Logik: Warte bis Chat enthält ${I('abc','90px')} (Timeout ${I('30','50px')})`)
+  if (type === 'action_wait_chat_starts') return wrap(`Logik: Warte bis Chat startet ${I('abc','90px')} (Timeout ${I('30','50px')})`)
+  if (type === 'action_wait_chat_ends') return wrap(`Logik: Warte bis Chat endet ${I('abc','90px')} (Timeout ${I('30','50px')})`)
+  if (type === 'action_wait_chat_regex') return wrap(`Logik: Warte bis Chat Regex ${I('.*','90px')} (Timeout ${I('30','50px')})`)
+  if (type === 'action_guard_health') return wrap(`Logik: Leben ${S(['>=','<='],'62px')} ${I('10','56px')}`)
+  if (type === 'action_wait_health') return wrap(`Logik: Warte bis Leben ${S(['>=','<='],'62px')} ${I('10','56px')} (Timeout ${I('30','50px')})`)
+  if (type === 'action_wait_food') return wrap(`Logik: Warte bis Hunger ${S(['>=','<='],'62px')} ${I('10','56px')} (Timeout ${I('30','50px')})`)
+  if (type === 'action_guard_xp') return wrap(`Logik: XP ${S(['>=','<='],'62px')} ${I('20','56px')}`)
+  if (type === 'action_wait_xp') return wrap(`Logik: Warte bis XP ${S(['>=','<='],'62px')} ${I('20','56px')} (Timeout ${I('30','50px')})`)
+  if (type === 'action_guard_has_item') return wrap(`Logik: Nur wenn Item ${I('minecraft:dirt','130px')} (Anzahl ${I('64','50px')})`)
+  if (type === 'action_wait_item') return wrap(`Logik: Warte bis Item ${I('minecraft:dirt','130px')} (Anzahl ${I('64','50px')}) (Timeout ${I('30','50px')})`)
+  if (type === 'action_guard_held_item') return wrap(`Logik: Nur wenn HeldItem ${I('minecraft:dirt','140px')}`)
+  if (type === 'action_guard_item_slot') return wrap(`Logik: Nur wenn Slot ${I('11','56px')} Item ${I('minecraft:dirt','130px')}`)
+  if (type === 'action_guard_time_between') return wrap(`Logik: Nur wenn Zeit zwischen ${I('12','42px')}:${I('00','42px')} und ${I('14','42px')}:${I('00','42px')}`)
+
+  if (type === 'action_anvil_rename_range') {
+    return wrap(`
+      <div class="anvil-row">
+        <span class="anvil-title">Amboss</span>
+        <span class="anvil-lbl">X</span>${I('100','58px')}
+        <span class="anvil-lbl">Y</span>${I('64','58px')}
+        <span class="anvil-lbl">Z</span>${I('-20','58px')}
+      </div>
+      <div class="anvil-row">
+        <span class="anvil-lbl">Name</span>${I('Shop','120px')}
+        <span class="anvil-lbl">Slots</span>${I('0','54px')}
+        <span class="anvil-dash">-</span>${I('53','54px')}
+        <span class="anvil-lbl">ms</span>${I('80','54px')}
+      </div>
+    `, "anvil-rename")
+  }
+
+  if (type === 'action_start_task') return wrap(`Aktion: Starte Task ${S(['Task-1','Task-2','Task-3'], '130px')}`)
+  if (type === 'action_stop_task') return wrap(`Aktion: Stoppe Task ${S(['Task-1','Task-2','Task-3'], '130px')}`)
+
+  if (type === 'action_spawner_clear') {
+    return wrap(`
+      <div class="sc-row"><span class="sc-title">Spawner leeren</span><span class="sc-lbl">Plot</span>${I('/p h spawner','140px')}</div>
+      <div class="sc-row"><span class="sc-lbl">Lager</span>${I('/home lager','140px')}</div>
+      <div class="sc-row"><span class="sc-lbl">Datei</span>${S(['spawner-a.json','spawner-b.json'],'150px')}<span class="sc-lbl">ms</span>${I('50','58px')}<span class="sc-lbl">Homes</span>${S(['on','off'],'62px')}</div>
+    `, "spawner-clear")
+  }
+  if (type === 'action_collect_item') {
+    return wrap(`<div class="sc-row"><span class="sc-title">Sammel Items</span><button class="btn">Sammel Liste</button><span class="sc-lbl">Lager</span>${I('/p h lager','130px')}</div>`, "spawner-clear")
+  }
+
+  return wrap(`${type.startsWith('trigger_') ? 'Trigger' : (type.startsWith('action_') ? 'Aktion' : 'Logik')}: ${escapeHtml(label)}`)
+}
+
+function renderSummaryCards(filterFn) {
+  const blocks = entries.filter(filterFn)
+  return `
+    <div class="task-grid">
+      ${blocks.map(entry => `
+        <article class="task-card" id="${entry.type}">
+          <div class="editor-chip ${entry.kind}">${escapeHtml(entry.label)}</div>
+          <div class="task-meta">Typ: <code>${entry.type}</code></div>
+          <div class="task-desc"><b>Kurzfassung:</b><br>${escapeHtml(entry.doc.use)}</div>
+          <button class="open-btn" onclick="openDetail('${entry.type}')">Beitrag öffnen</button>
+        </article>
+      `).join('')}
+    </div>
+  `
+}
+
+function renderDetail(entry) {
+  const doc = entry.doc || {}
+  const fields = Array.isArray(doc.fields) && doc.fields.length ? doc.fields : ['Keine']
+  const values = Array.isArray(doc.values) && doc.values.length ? doc.values : ['Siehe Felder']
+  return `
+    <div class="detail-wrap">
+      <h3>${escapeHtml(entry.label)}</h3>
+      <div class="task-meta">Typ: <code>${entry.type}</code></div>
+
+      <div class="detail-box">
+        <div class="detail-title">Block-Vorschau (Panel-Stil)</div>
+        <div class="editor-preview-shell">
+          ${previewForBlock(entry)}
+        </div>
+      </div>
+
+      <div class="detail-box">
+        <div class="detail-title">Wie funktioniert der Block?</div>
+        <p>${escapeHtml(doc.use || '')}</p>
+      </div>
+
+      <div class="detail-box">
+        <div class="detail-title">Welche Felder musst du ausfüllen?</div>
+        <ul>${fields.map(f => `<li>${escapeHtml(f)}</li>`).join('')}</ul>
+      </div>
+
+      <div class="detail-box">
+        <div class="detail-title">Welche Werte gibt es?</div>
+        <ul>${values.map(v => `<li>${escapeHtml(v)}</li>`).join('')}</ul>
+      </div>
+
+      <div class="detail-box">
+        <div class="detail-title">Mini-Beispiel</div>
+        <p>${escapeHtml(doc.example || '')}</p>
+      </div>
+    </div>
+  `
+}
+
+function _gridSlots(startId, count, cols, startX, startY) {
+  return Array.from({ length: count }, (_, i) => ({
+    id: startId + i,
+    x: startX + (i % cols) * 18,
+    y: startY + Math.floor(i / cols) * 18
+  }))
+}
+
+function _slotTag(slot) {
+  return `<div class="slot-id" style="left:${slot.x}px;top:${slot.y}px;width:18px;height:18px;">${slot.id}</div>`
+}
+
+function _renderGuiSlotMap(def) {
+  const scale = Number(def.scale || 2)
+  const invStart = Number(def.containerSize || 0)
+  const containerEnd = Math.max(0, invStart - 1)
+  const invEnd = invStart + 26
+  const hotbarStart = invStart + 27
+  const hotbarEnd = hotbarStart + 8
+  const width = 176 * scale
+  const height = def.guiHeight * scale
+
+  const allTags = [
+    ...def.containerSlots.map(_slotTag),
+    ...def.invSlots.map(_slotTag),
+    ...def.hotbarSlots.map(_slotTag)
+  ].join("")
+
+  return `
+    <article class="slot-map">
+      <h4>${escapeHtml(def.title)}</h4>
+      <p class="slot-note">${escapeHtml(def.note || "")}</p>
+      <p class="slot-range">
+        Open GUI: <code>0-${containerEnd}</code> ·
+        Inventar: <code>${invStart}-${invEnd}</code> ·
+        Hotbar: <code>${hotbarStart}-${hotbarEnd}</code>
+      </p>
+      <div class="slot-image-wrap" style="width:${width}px;height:${height}px;">
+        <img class="slot-image" src="${escapeHtml(def.texture)}" alt="${escapeHtml(def.title)}" style="width:${256 * scale}px;height:${256 * scale}px;">
+        <div class="slot-overlay" style="width:176px;height:${def.guiHeight}px;transform:scale(${scale});">
+          ${allTags}
+        </div>
+      </div>
+    </article>
+  `
+}
+
+function renderSlotIndex() {
+  const chestGui = (rows) => {
+    const containerSize = rows * 9
+    const playerY = 104 + (rows - 4) * 18
+    const hotbarY = 162 + (rows - 4) * 18
+    return {
+      title: `Chest ${rows} Reihe${rows > 1 ? "n" : ""} (${containerSize} Slots)`,
+      note: `Doppelkiste mit ${rows} Reihen und Inventar`,
+      texture: "assets/gui/container/generic_54.png",
+      guiHeight: 114 + rows * 18,
+      containerSize,
+      containerSlots: _gridSlots(0, containerSize, 9, 8, 18),
+      invSlots: _gridSlots(containerSize, 27, 9, 8, playerY),
+      hotbarSlots: _gridSlots(containerSize + 27, 9, 9, 8, hotbarY)
+    }
+  }
+
+  const guiDefs = [
+    {
+      title: "Player Inventar (ohne Kiste)",
+      note: "Player Inventar",
+      texture: "assets/gui/container/inventory.png",
+      guiHeight: 166,
+      containerSize: 9,
+      containerSlots: [
+        { id: 0, x: 144, y: 36 },
+        { id: 1, x: 88, y: 26 },
+        { id: 2, x: 106, y: 26 },
+        { id: 3, x: 88, y: 44 },
+        { id: 4, x: 106, y: 44 },
+        { id: 5, x: 8, y: 8 },
+        { id: 6, x: 8, y: 26 },
+        { id: 7, x: 8, y: 44 },
+        { id: 8, x: 8, y: 62 }
+      ],
+      invSlots: _gridSlots(9, 27, 9, 8, 84),
+      hotbarSlots: _gridSlots(36, 9, 9, 8, 142)
+    },
+    {
+      title: "Dispenser / Dropper (9 Slots)",
+      note: "3x3 GUI + Inventar",
+      texture: "assets/gui/container/dispenser.png",
+      guiHeight: 166,
+      containerSize: 9,
+      containerSlots: _gridSlots(0, 9, 3, 62, 17),
+      invSlots: _gridSlots(9, 27, 9, 8, 84),
+      hotbarSlots: _gridSlots(36, 9, 9, 8, 142)
+    },
+    {
+      title: "Hopper (5 Slots)",
+      note: "5 Hopper-Slots + Inventar",
+      texture: "assets/gui/container/hopper.png",
+      guiHeight: 133,
+      containerSize: 5,
+      containerSlots: _gridSlots(0, 5, 5, 44, 20),
+      invSlots: _gridSlots(5, 27, 9, 8, 51),
+      hotbarSlots: _gridSlots(32, 9, 9, 8, 109)
+    },
+    {
+      title: "Furnace (3 Slots)",
+      note: "Input, Fuel, Output",
+      texture: "assets/gui/container/furnace.png",
+      guiHeight: 166,
+      containerSize: 3,
+      containerSlots: [
+        { id: 0, x: 56, y: 17 },
+        { id: 1, x: 56, y: 53 },
+        { id: 2, x: 116, y: 35 }
+      ],
+      invSlots: _gridSlots(3, 27, 9, 8, 84),
+      hotbarSlots: _gridSlots(30, 9, 9, 8, 142)
+    },
+    {
+      title: "Crafting Table (10 Slots)",
+      note: "9 Slots für das Rezept und 1 Slot das Ziel Itemen",
+      texture: "assets/gui/container/crafting_table.png",
+      guiHeight: 166,
+      containerSize: 10,
+      containerSlots: [
+        { id: 0, x: 124, y: 35 },
+        ..._gridSlots(1, 9, 3, 30, 17)
+      ],
+      invSlots: _gridSlots(10, 27, 9, 8, 84),
+      hotbarSlots: _gridSlots(37, 9, 9, 8, 142)
+    },
+    {
+      title: "Anvil (3 Slots)",
+      note: "Input links/rechts + Output",
+      texture: "assets/gui/container/anvil.png",
+      guiHeight: 166,
+      containerSize: 3,
+      containerSlots: [
+        { id: 0, x: 27, y: 47 },
+        { id: 1, x: 76, y: 47 },
+        { id: 2, x: 134, y: 47 }
+      ],
+      invSlots: _gridSlots(3, 27, 9, 8, 84),
+      hotbarSlots: _gridSlots(30, 9, 9, 8, 142)
+    },
+    {
+      title: "Enchanting Table (2 Slots)",
+      note: "Item + Lapis",
+      texture: "assets/gui/container/enchanting_table.png",
+      guiHeight: 166,
+      containerSize: 2,
+      containerSlots: [
+        { id: 0, x: 15, y: 47 },
+        { id: 1, x: 35, y: 47 }
+      ],
+      invSlots: _gridSlots(2, 27, 9, 8, 84),
+      hotbarSlots: _gridSlots(29, 9, 9, 8, 142)
+    },
+    {
+      title: "Brewing Stand (4 Slots)",
+      note: "Zutat + 3 Flaschen",
+      texture: "assets/gui/container/brewing_stand.png",
+      guiHeight: 166,
+      containerSize: 4,
+      containerSlots: [
+        { id: 0, x: 79, y: 17 },
+        { id: 1, x: 56, y: 51 },
+        { id: 2, x: 79, y: 58 },
+        { id: 3, x: 102, y: 51 }
+      ],
+      invSlots: _gridSlots(4, 27, 9, 8, 84),
+      hotbarSlots: _gridSlots(31, 9, 9, 8, 142)
+    },
+    {
+      title: "Villager Trade (3 Slots)",
+      note: "2 Input + 1 Output",
+      texture: "assets/gui/container/villager.png",
+      guiHeight: 166,
+      containerSize: 3,
+      containerSlots: [
+        { id: 0, x: 36, y: 53 },
+        { id: 1, x: 62, y: 53 },
+        { id: 2, x: 120, y: 53 }
+      ],
+      invSlots: _gridSlots(3, 27, 9, 8, 84),
+      hotbarSlots: _gridSlots(30, 9, 9, 8, 142)
+    },
+    {
+      title: "Chest 3 Reihen (27 Slots)",
+      note: "Kleine Kiste mit 3 Reihen und Inventar.",
+      texture: "assets/gui/container/chest_27_reference.png",
+      guiHeight: 167,
+      containerSize: 27,
+      containerSlots: [],
+      invSlots: [],
+      hotbarSlots: []
+    },
+    { ...chestGui(6), title: "Chest 6 Reihen / Doppelkiste (54 Slots)" }
+  ]
+
+  return `
+    <h3>Slot Index (Open GUI + Inventar)</h3>
+    <p>
+      Hier siehst du echte Minecraft-GUI-Bilder mit eingetragenen Slot-IDs.
+      Das Player-Inventar verschiebt sich je nach offenem GUI.
+    </p>
+    <p class="note">
+      Formel im Panel: <code>inventoryStart = containerSize</code>.<br>
+      Danach kommen immer <code>27</code> Inventar-Slots und <code>9</code> Hotbar-Slots.
+    </p>
+    <div class="slot-index-grid">
+      ${guiDefs.map(_renderGuiSlotMap).join("")}
+    </div>
+  `
+}
+
+const pages = {
+  einleitung: {
+    title: 'BotPanel - Einleitung',
+    body: `
+      <h3>💰 BotPanel – Anleitung</h3>
+      <p><b>1️⃣ Lade BotPanel herunter</b><br>
+      👉 <a href="https://github.com/BotPanel2263/BotPanel/releases" target="_blank">https://github.com/BotPanel2263/BotPanel/releases</a><br>
+      Wähle die neueste Datei:<br>
+      <code>BotPanel-Setup-&lt;Version&gt;.exe</code></p>
+
+      <p><b>2️⃣ Starte die Installationsdatei</b><br>
+      Installationsverzeichnis auswählen<br>
+      Installation abschließen</p>
+
+      <p><b>3️⃣ Nach der Installation</b><br>
+      BotPanel öffnen<br>
+      Mit Microsoft-Account anmelden<br>
+      Lizenz eingeben oder prüfen</p>
+
+      <p class="note"><b>✔️ Fertig – BotPanel ist einsatzbereit!</b></p>
+    `
+  },
+  task_triggers: { title: `Task Editor - Trigger (${counts.triggers})`, body: renderSummaryCards(b => groupOf(b) === 'triggers') },
+  task_actions: { title: `Task Editor - Aktionen (${counts.actions})`, body: renderSummaryCards(b => groupOf(b) === 'actions') },
+  task_logic: { title: `Task Editor - Logik (${counts.logic})`, body: renderSummaryCards(b => groupOf(b) === 'logic') },
+  task_inventory: { title: `Task Editor - Inventar / GUI (${counts.inventory})`, body: renderSummaryCards(b => groupOf(b) === 'inventory') },
+  task_modules: { title: `Task Editor - Fertige Module (${counts.modules})`, body: renderSummaryCards(b => groupOf(b) === 'modules') },
+  discord: {
+    title: 'Discord Webhook',
+    body: `
+      <h3>Discord Webhook – Anleitung</h3>
+      <p>Mit Webhooks kannst du gefilterte <b>Chat</b>- oder <b>Log</b>-Zeilen direkt an Discord senden.</p>
+
+      <h3 style="margin-top:10px;">Schritt für Schritt</h3>
+      <div class="task-grid">
+        <article class="task-card">
+          <h4>Schritt 1 – Reiter öffnen</h4>
+          <p>Gehe im Panel auf <b>Discord Webhook</b>.</p>
+          <p>Klicke auf <code>Webhook erstellen</code>.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Schritt 2 – Basisdaten</h4>
+          <p><b>Name:</b> frei wählbar (z. B. <code>Chat Alarm</code>).</p>
+          <p><b>Für welchen Account:</b> einzelner Account oder <code>Alle (Global)</code>.</p>
+          <p><b>Webhook URL:</b> deine Discord Webhook-URL.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Schritt 3 – Quelle wählen</h4>
+          <p><code>Global Chat</code>: filtert normale Chat-Nachrichten.</p>
+          <p><code>Logs</code>: filtert Log-/TaskLog-Meldungen.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Schritt 4 – Filter setzen</h4>
+          <p>In <code>Filter (enthält)</code> den Suchtext eintragen (z. B. <code>Test123</code>).</p>
+          <p>Nur Zeilen, die diesen Text enthalten, werden gesendet.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Schritt 5 – Speichern</h4>
+          <p>Klicke auf <code>Speichern</code>.</p>
+          <p>Der Webhook erscheint danach in der Liste.</p>
+        </article>
+      </div>
+
+      <h3 style="margin-top:14px;">Beispiel</h3>
+      <div class="task-grid">
+        <article class="task-card">
+          <h4>Global Chat Filter</h4>
+          <p><b>Quelle:</b> <code>Global Chat</code></p>
+          <p><b>Filter:</b> <code>Test123</code></p>
+          <p>Ergebnis: Jede Chat-Nachricht mit <code>Test123</code> geht an Discord.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Logs Filter</h4>
+          <p><b>Quelle:</b> <code>Logs</code></p>
+          <p><b>Filter:</b> <code>FAIL</code></p>
+          <p>Ergebnis: Nur Logzeilen mit <code>FAIL</code> gehen an Discord.</p>
+        </article>
+      </div>
+
+      <h3 style="margin-top:14px;">Fehlercheck</h3>
+      <ul>
+        <li>Keine Nachricht? Prüfe zuerst URL, Quelle und Filtertext.</li>
+        <li>Filter ist <b>enthält</b>-basiert und case-sensitiv wie im Panel-Text.</li>
+        <li>Bei Account-spezifischen Hooks muss der richtige Account ausgewählt sein.</li>
+      </ul>
+    `
+  },
+  slot_index: { title: 'Slot Index', body: renderSlotIndex() },
+  schematica: {
+    title: 'Schematica',
+    body: `
+      <h3>Schematica – Schritt für Schritt (wie im Panel)</h3>
+      <p>So benutzt du den Schematics-Reiter von Anfang bis Build-Start.</p>
+
+      <div class="schem-fake">
+        <div class="schem-fake-top">
+          <h4>Schematics</h4>
+          <div class="schem-fake-actions">
+            <span class="btn small">Schematic Log</span>
+            <span class="btn small primary">Schematic hinzufügen</span>
+          </div>
+        </div>
+
+        <div class="schem-fake-row">
+          <div class="schem-file">
+            <div class="schem-file-name">1Chunk-Cactus.schematic</div>
+            <div class="schem-file-meta">Anker: 6913 1 723 · N · Cactus · Komprimiert · Lagerzone</div>
+          </div>
+          <div class="schem-file-actions">
+            <span class="btn small primary">Start</span>
+            <span class="btn small">Stop</span>
+            <span class="btn small">Config</span>
+            <span class="btn small">Info</span>
+            <span class="btn small">Check</span>
+            <span class="btn small danger">Löschen</span>
+          </div>
+        </div>
+
+        <div class="schem-fake-modal">
+          <h5>Schematic konfigurieren</h5>
+          <div class="schem-form-grid">
+            <div class="schem-field"><b>1</b> Position (Anker): <code>X</code> <code>Y</code> <code>Z</code></div>
+            <div class="schem-field"><b>2</b> Richtung: <code>N / E / S / W</code></div>
+            <div class="schem-field"><b>3</b> <code>Cactus On/Off</code></div>
+            <div class="schem-field"><b>4</b> <code>Komprimierte Items</code></div>
+            <div class="schem-field"><b>5</b> <code>Lagerzone aktiv</code></div>
+            <div class="schem-field"><b>6</b> Button <code>Lagerzone</code> (X1/Y1/Z1 bis X2/Y2/Z2)</div>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:14px;">Anleitung</h3>
+      <div class="task-grid">
+        <article class="task-card">
+          <h4>Schritt 1 – Schematic hinzufügen</h4>
+          <p>Im Reiter <b>Schematics</b> auf <code>Schematic hinzufügen</code> klicken.</p>
+          <p>Datei <code>.schem</code> oder <code>.schematic</code> auswählen.</p>
+          <p>Danach erscheint sie in der Liste.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Schritt 2 – Konfigurieren</h4>
+          <p>Bei der Schematic auf <code>Config</code> klicken.</p>
+          <p>Setze <b>Position (Anker)</b> mit <code>X / Y / Z</code>.</p>
+          <p>Setze <b>Richtung</b> auf <code>N / E / S / W</code>.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Schritt 3 – Modi setzen</h4>
+          <p><code>Cactus On/Off</code>: für Cactus-Bauten einschalten.</p>
+          <p><code>Komprimierte Items</code>: einschalten, wenn beim Place ein Confirm-GUI kommt.</p>
+          <p><code>Lagerzone aktiv</code>: einschalten, wenn Auto-Refill genutzt werden soll.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Schritt 4 – Lagerzone (optional)</h4>
+          <p>Wenn <code>Lagerzone aktiv</code> an ist: auf <code>Lagerzone</code> klicken.</p>
+          <p>Zwei Ecken eintragen: <code>X1/Y1/Z1</code> und <code>X2/Y2/Z2</code>.</p>
+          <p>In dieser Zone sucht der Bot Kisten mit fehlendem Material.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Schritt 5 – Vorab prüfen</h4>
+          <p>Vor dem Start auf <code>Check</code> klicken.</p>
+          <p>Damit siehst du früh, ob Position/Fly/Umgebung passen.</p>
+          <p>Mit <code>Info</code> kannst du zusätzlich Größe/Blockdaten prüfen.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Schritt 6 – Starten und überwachen</h4>
+          <p>Auf <code>Start</code> klicken, um den Build zu starten.</p>
+          <p>Bei Problemen <code>Schematic Log</code> öffnen (TARGET, PLACE_OK, FAIL, WAIT_LAYER, STORAGE_*).</p>
+          <p>Mit <code>Stop</code> kannst du jederzeit abbrechen.</p>
+        </article>
+      </div>
+
+      <h3 style="margin-top:14px;">Button-Übersicht</h3>
+      <div class="task-grid">
+        <article class="task-card">
+          <h4>Schematic hinzufügen</h4>
+          <p>Importiert neue Schematic-Datei in die Liste.</p>
+        </article>
+        <article class="task-card">
+          <h4>Config</h4>
+          <p>Öffnet Anker, Richtung, Cactus, Komprimiert, Lagerzone.</p>
+        </article>
+        <article class="task-card">
+          <h4>Check</h4>
+          <p>Prüft Buildbarkeit, bevor du Zeit/Material verlierst.</p>
+        </article>
+        <article class="task-card">
+          <h4>Schematic Log</h4>
+          <p>Live-Fehleranalyse und Fortschritt pro Account.</p>
+        </article>
+      </div>
+    `
+  },
+  settings: {
+    title: 'Einstellungen',
+    body: `
+      <h3>Einstellungen – Bedeutung der Optionen</h3>
+      <p>Hier stehen nur die Optionen aus dem echten <b>Einstellungen</b>-Reiter im Panel.</p>
+
+      <div class="task-grid">
+        <article class="task-card">
+          <h4>UI Skalierung</h4>
+          <p><b>Feld:</b> <code>UI Skalierung</code></p>
+          <p>Skaliert die komplette Panel-Oberfläche (größer/kleiner).</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Design</h4>
+          <p><b>Feld:</b> <code>Design</code></p>
+          <p>Wechselt das Theme (z. B. Classic Dark / Classic White).</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Auto-Reconnect (nur bei Kick)</h4>
+          <p><b>Feld:</b> <code>Auto-Reconnect</code> (Checkbox)</p>
+          <p>Wenn aktiv, versucht der Bot nach einem Kick automatisch wieder zu joinen.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Schematic Intervall (ms)</h4>
+          <p><b>Feld:</b> <code>Schematic Intervall (ms)</code></p>
+          <p>Setzt den globalen Intervall-Wert für Schematic-Placement.</p>
+          <p>Kleiner Wert = schneller, aber potentiell mehr Timeouts.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>ItemSaver</h4>
+          <p><b>Button:</b> <code>ItemSaver öffnen</code></p>
+          <p>Öffnet die geschützte Itemliste (pro Account). Diese Items werden in Tasks nicht verschoben/gedroppt.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Inventar – DropMode</h4>
+          <p><b>Im Inventar-Reiter:</b> <code>DropMode AN/AUS</code></p>
+          <p>Wenn AN, droppt ein Klick auf einen Slot den ganzen Stack.</p>
+        </article>
+      </div>
+    `
+  },
+  logs: {
+    title: 'Logs',
+    body: `
+      <h3>Log-Erklärung (Fehler + Status)</h3>
+      <p>Hier steht, was die wichtigsten Log-Meldungen bedeuten und was du im Fehlerfall machen solltest.</p>
+
+      <div class="task-grid">
+        <article class="task-card">
+          <h4>Schematic Build</h4>
+          <p><code>PLACE_TRY</code>: Placement-Versuch startet.</p>
+          <p><code>PLACE_OK</code>: Block korrekt gesetzt.</p>
+          <p><code>FAIL ... TIMEOUT</code>: Server/Placement hat nicht rechtzeitig bestätigt.</p>
+          <p><code>WAIT_LAYER</code>: Layer wird kurz zurückgestellt und später erneut probiert.</p>
+          <p><code>SKIP_OK</code>: Ziel steht bereits korrekt, Aktion wird übersprungen.</p>
+          <p><code>NO_DIRECTIONS</code>: Keine gültige Place-Richtung gefunden.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Material / Storage</h4>
+          <p><code>Kein Block im Inventar: ...</code>: Item fehlt aktuell im Inventar.</p>
+          <p><code>STORAGE_REFILL_START</code>: Nachfüllung aus Lager startet.</p>
+          <p><code>STORAGE_SCAN ... containers=n</code>: Lagerzone wurde gescannt.</p>
+          <p><code>STORAGE_REFILL_FAIL ... NOT_FOUND</code>: Item in Lagerzone nicht gefunden.</p>
+          <p><code>Bitte Material nachfüllen: ...</code>: Manuell Material in Lager/Kisten legen.</p>
+          <p><code>SAFE_POS ... reason=MISSING_ITEMS</code>: Bot geht auf sichere Position und stoppt dort.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Farm Logs</h4>
+          <p><code>FARM_TARGET x,y,z</code>: Nächstes Ziel wurde gewählt.</p>
+          <p><code>FARM_DIG_OK</code>: Zielblock erfolgreich abgebaut.</p>
+          <p><code>FARM_DIG_FAIL ... NO_PATH_OR_RANGE</code>: Ziel erreichbar/abbaubar aktuell nicht möglich.</p>
+          <p><code>FARM_MOVE_FAIL</code>: Bewegung zum Ziel fehlgeschlagen.</p>
+          <p><code>FARM_STAND_FAIL</code>: Geplanter Standpunkt nicht erreichbar.</p>
+          <p><code>FARM_RESET unstuck/reposition</code>: Entstuck-Reset wurde ausgelöst.</p>
+        </article>
+
+        <article class="task-card">
+          <h4>Verbindung / Bot</h4>
+          <p><code>Bot-Fehler: read ECONNRESET</code>: Verbindung wurde vom Server/Netz getrennt.</p>
+          <p><code>Verbindung beendet: disconnect.quitting</code>: Server hat Session geschlossen.</p>
+          <p><code>Auto-Reconnect in 5s...</code>: Reconnect-Loop aktiv.</p>
+          <p><code>Status: Bot startet</code> (dauerhaft): Join hängt; meist Login/Proxy/Server-Block prüfen.</p>
+        </article>
+      </div>
+
+      <h3 style="margin-top:14px;">Schnellhilfe</h3>
+      <ul>
+        <li><b>Viele TIMEOUTs:</b> Place-Intervall leicht erhöhen oder kurz neu starten.</li>
+        <li><b>NO_DIRECTIONS spammt:</b> Reihenfolge/Layer prüfen, ggf. Cactus-Mode/Helper-Setting kontrollieren.</li>
+        <li><b>Material fehlt trotz Lager:</b> Lagerzone-Koordinaten und Kisteninhalt prüfen.</li>
+        <li><b>Farm hängt:</b> Zielblock erreichbar? Wasser/Lava/geschlossenes Terrain prüfen.</li>
+        <li><b>Reconnect-Schleife:</b> Account-Login, Server-Erreichbarkeit und Netzwerk prüfen.</li>
+      </ul>
+    `
+  }
+}
+
+function setActiveNav(id) {
+  document.querySelectorAll('.nav-link, .dropdown-container a').forEach(el => el.classList.remove('active'))
+  const target = document.querySelector(`[onclick*="${id}"]`)
+  if (target) target.classList.add('active')
+}
+
+function renderCurrent() {
+  const titleEl = document.getElementById('content-title')
+  const bodyEl = document.getElementById('content-text')
+  const query = String(document.getElementById('wikiSearch')?.value || '').trim().toLowerCase()
+
+  if (query) {
+    const found = entries.filter(e => `${e.label} ${e.type} ${e.doc.use} ${e.doc.example}`.toLowerCase().includes(query))
+    titleEl.textContent = `Suche (${found.length} Treffer)`
+    bodyEl.innerHTML = renderSummaryCards(e => found.includes(e))
+    return
+  }
+
+  const page = pages[currentPage] || { title: 'In Arbeit', body: '<p>Inhalt folgt…</p>' }
+  titleEl.textContent = page.title
+  bodyEl.innerHTML = page.body
+}
+
+function loadPage(id) {
+  currentPage = id
+  closeDetail()
+  const input = document.getElementById('wikiSearch')
+  if (input) input.value = ''
+  setActiveNav(id)
+  renderCurrent()
+  if (window.innerWidth <= 920) document.getElementById('sidebar').classList.remove('show')
+}
+
+function openDetail(type) {
+  const entry = byType.get(type)
+  if (!entry) return
+  currentDetailType = type
+  const modal = document.getElementById('entryModal')
+  const body = document.getElementById('entryModalBody')
+  if (!modal || !body) return
+  body.innerHTML = renderDetail(entry)
+  modal.classList.add('show')
+  modal.setAttribute('aria-hidden', 'false')
+}
+
+function closeDetail() {
+  const modal = document.getElementById('entryModal')
+  if (modal) {
+    modal.classList.remove('show')
+    modal.setAttribute('aria-hidden', 'true')
+  }
+  currentDetailType = null
+}
+
+function clearSearch() {
+  const input = document.getElementById('wikiSearch')
+  if (!input) return
+  input.value = ''
+  closeDetail()
+  renderCurrent()
+  input.focus()
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('show')
+}
+
+function toggleDropdown(btn) {
+  const container = btn.nextElementSibling
+  const isOpen = container.style.display === 'block'
+  container.style.display = isOpen ? 'none' : 'block'
+  const arrow = btn.querySelector('span')
+  if (arrow) arrow.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)'
+}
+
+const searchEl = document.getElementById('wikiSearch')
+if (searchEl) {
+  searchEl.addEventListener('input', () => {
+    closeDetail()
+    renderCurrent()
+  })
+  searchEl.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') clearSearch()
+  })
+}
+
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') closeDetail()
+})
+
+loadPage('einleitung')
+
+</script>
+</body>
+</html>
+
